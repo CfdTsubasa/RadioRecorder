@@ -134,7 +134,11 @@ class RadioStore: ObservableObject {
         guard let station = selectedStation else { return }
 
         let filename = makeFilename(station: station, program: program)
-        let outputPath = (recordingFolder as NSString).appendingPathComponent(filename)
+        let subfolder = makeProgramFolder(program: program)
+        let outputPath = URL(fileURLWithPath: recordingFolder)
+            .appendingPathComponent(subfolder)
+            .appendingPathComponent(filename)
+            .path
         let job = RecordingJob(
             stationId: station.id,
             stationName: station.name,
@@ -280,6 +284,32 @@ class RadioStore: ObservableObject {
         let safe = program.title
             .components(separatedBy: .init(charactersIn: "/\\:*?\"<>|")).joined(separator: "-")
         return "\(station.id)_\(program.from)_\(safe).m4a"
+    }
+
+    /// 番組フォルダ名を生成する
+    /// ルール1: " Hour.X" サフィックスを除去（Hour違いは同じ番組扱い）
+    /// ルール2: "シン・ラジオ" で始まる番組は放送曜日を末尾に付加（曜日ごとに別番組扱い）
+    private func makeProgramFolder(program: Program) -> String {
+        var folderTitle = program.title
+
+        // ルール1: " Hour.X" を除去
+        if let range = folderTitle.range(of: #"\s+Hour\.\d+$"#, options: .regularExpression) {
+            folderTitle = String(folderTitle[..<range.lowerBound])
+        }
+
+        // ルール2: シン・ラジオ → 曜日を付加
+        if folderTitle.hasPrefix("シン・ラジオ"), let startDate = program.startDate {
+            var cal = Calendar(identifier: .gregorian)
+            cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+            let weekday = cal.component(.weekday, from: startDate)
+            let weekdayNames = ["", "日", "月", "火", "水", "木", "金", "土"]
+            if weekday < weekdayNames.count {
+                folderTitle += " \(weekdayNames[weekday])曜"
+            }
+        }
+
+        return folderTitle
+            .components(separatedBy: .init(charactersIn: "/\\:*?\"<>|")).joined(separator: "-")
     }
 
     // MARK: - Time range splitting for parallel download

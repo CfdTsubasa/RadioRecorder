@@ -27,6 +27,10 @@ mkdir -p "$MACOS" "$RESOURCES"
 
 cp "$EXEC" "$MACOS/$APP_NAME"
 
+if [ -f "$SCRIPT_DIR/AppIcon.icns" ]; then
+    cp "$SCRIPT_DIR/AppIcon.icns" "$RESOURCES/AppIcon.icns"
+fi
+
 cat > "$CONTENTS/Info.plist" << 'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -55,6 +59,8 @@ cat > "$CONTENTS/Info.plist" << 'PLIST'
         <key>NSAllowsArbitraryLoads</key>
         <true/>
     </dict>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>NSHumanReadableCopyright</key>
     <string>Radio Recorder</string>
 </dict>
